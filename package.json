@@ -8,7 +8,7 @@
     "npm": ">=7.0.0"
   },
   "dependencies": {
-    "@nirzon-islam/omega-fca": "^0.2.4",
+    "@nirzon-islam/omega-fca": "latest",
     "@signalapp/libsignal-client": "0.70.0",
     "axios": "^1.4.0",
     "bcrypt": "^5.0.0",
