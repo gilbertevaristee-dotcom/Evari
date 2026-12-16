@@ -1,10 +1,6 @@
 FROM node:20
 COPY . .
-
-# Refresh the npm "latest" dist-tag on every image build, then reject prereleases.
-RUN npm install @nirzon-islam/omega-fca@latest --package-lock-only --ignore-scripts --no-audit --no-fund \
-    && node -e "const v=require('./package-lock.json').packages?.['node_modules/@nirzon-islam/omega-fca']?.version; if (!v || v.includes('-')) { console.error('Refusing non-stable OmegA-FCA version:', v); process.exit(1); } console.log('Using stable OmegA-FCA:', v);" \
-    && npm ci --no-audit --no-fund
-
+RUN npm install
+RUN npm install @nirzon-islam/omega-fca@beta --no-save --package-lock=false --prefer-online && node -e "const v=require('./node_modules/@nirzon-islam/omega-fca/package.json').version; console.log('Installed OmegA-FCA:',v); if(!v.includes('-beta')) process.exit(1)"
 EXPOSE 3000
 CMD [ "node" ,"index.js" ]
