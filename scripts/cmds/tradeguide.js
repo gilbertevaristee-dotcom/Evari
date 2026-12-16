@@ -1,6 +1,6 @@
 const config = {
-  name: "tradingguide",
-  aliases: ["trguide", "tradeguide", "tg"],
+  name: "tradeguide",
+  aliases: ["trguide", "tradingguide", "tg"],
   version: "2.0.0",
   author: "NirZon",
   role: 0,
