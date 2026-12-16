@@ -294,8 +294,9 @@ function readBalancedObject(source, start) {
 }
 function readConfigValue(config, key) {
   if (!config) return "";
-  const escaped = key.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
-  const match = config.match(new RegExp("(?:^|[,\s])" + escaped + "\s*:\s*(?:\"([^\"]*)\"|'([^']*)'|\\x60([^\\x60]*)\\x60)"));
+  const escaped = key.replace(/[.*+?^$()|[\\]\\\\]/g, "\\\\$&");
+  const pattern = "(?:^|[,\\\\s])" + escaped + "\\\\s*:\\\\s*(?:\\\"([^\\\"]*)\\\"|'([^']*)'|\\\\x60([^\\\\x60]*)\\\\x60)";
+  const match = config.match(new RegExp(pattern));
   return String(match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
 }
 function readConfigStringArray(config, key) {
