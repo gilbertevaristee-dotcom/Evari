@@ -260,19 +260,21 @@ function cmpVer(a, b) {
 
 function extractConfigBlock(src) {
   const source = String(src || "");
-  const exportMatch = /module\.exports\s*=\s*\{/.exec(source);
-  if (!exportMatch) {
-    const directMatch = /module\.exports\.config\s*=\s*\{/.exec(source);
-    if (!directMatch) return "";
-    return readBalancedObject(source, source.indexOf("{", directMatch.index));
-  }
-  const outer = readBalancedObject(source, source.indexOf("{", exportMatch.index));
-  if (!outer) return "";
+  const declared = /\b(?:const|let|var)\s+config\s*=\s*\{/.exec(source);
+  const readDeclared = () => declared ? readBalancedObject(source, source.indexOf("{", declared.index)) : "";
+  const direct = /module\.exports\.config\s*=\s*\{/.exec(source);
+  if (direct) return readBalancedObject(source, source.indexOf("{", direct.index));
+  const exported = /module\.exports\s*=\s*\{/.exec(source);
+  if (!exported) return readDeclared();
+  const outer = readBalancedObject(source, source.indexOf("{", exported.index));
+  if (!outer) return readDeclared();
   const body = outer.slice(1, -1);
-  const configMatch = /(?:^|[, \t\r\n])config\s*:\s*\{/.exec(body);
-  if (!configMatch) return "";
-  const braceStart = body.indexOf("{", configMatch.index + configMatch[0].lastIndexOf("{"));
-  return braceStart < 0 ? "" : readBalancedObject(body, braceStart);
+  const inline = /(?:^|[, \t\r\n])config\s*:\s*\{/.exec(body);
+  if (inline) {
+    const brace = body.indexOf("{", inline.index + inline[0].lastIndexOf("{"));
+    if (brace >= 0) { const found = readBalancedObject(body, brace); if (found) return found; }
+  }
+  return readDeclared();
 }
 function readBalancedObject(source, start) {
   if (start < 0 || source[start] !== "{") return "";
@@ -296,14 +298,27 @@ function readConfigValue(config, key) {
   const match = config.match(new RegExp("(?:^|[,\s])" + escaped + "\s*:\s*(?:\"([^\"]*)\"|'([^']*)'|\\x60([^\\x60]*)\\x60)"));
   return String(match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
 }
+function readConfigStringArray(config, key) {
+  if (!config) return [];
+  const match = config.match(new RegExp("(?:^|[,\\s])" + key + "\\s*:\\s*\\[([\\s\\S]*?)\\]"));
+  if (!match) return [];
+  return [...match[1].matchAll(/[\"'\x60]([^\"'\x60]*)[\"'\x60]/g)].map(item => item[1].trim()).filter(Boolean);
+}
 function extractConfigMetadata(src) {
   const config = extractConfigBlock(src);
+  const shortDescription = readConfigValue(config, "shortDescription");
+  const description = readConfigValue(config, "description");
+  const longDescription = readConfigValue(config, "longDescription");
   return {
     name: readConfigValue(config, "name"),
+    aliases: readConfigStringArray(config, "aliases"),
     author: readConfigValue(config, "author") || readConfigValue(config, "credits") || "Unknown",
     version: readConfigValue(config, "version") || "N/A",
     category: readConfigValue(config, "category") || "Uncategorized",
-    description: readConfigValue(config, "shortDescription") || readConfigValue(config, "description")
+    description: shortDescription || description || longDescription,
+    longDescription,
+    role: readConfigValue(config, "role"),
+    countDown: readConfigValue(config, "countDown")
   };
 }
 
@@ -525,13 +540,8 @@ async function runAutoSync(options = {}) {
       // Keep AutoSync compatible with GoatBot files that omit or use an
       // unsupported config.name format, as the original uploader did.
       const localName = localMeta.name || path.basename(file, ".js");
-      const localAuthor =
-        content.match(/author\s*:\s*["'`](.*?)["'`]/)?.[1] ||
-        content.match(/credits\s*:\s*["'`](.*?)["'`]/)?.[1] ||
-        localMeta.author || "Unknown";
-      const localCategory =
-        content.match(/category\s*:\s*["'`](.*?)["'`]/)?.[1] ||
-        localMeta.category || "Uncategorized";
+      const localAuthor = localMeta.author || "Unknown";
+      const localCategory = localMeta.category || "Uncategorized";
       localMeta.name = localName;
       localMeta.author = localAuthor;
       localMeta.category = localCategory;
@@ -589,7 +599,11 @@ async function runAutoSync(options = {}) {
           author: localMeta.author,
           version: localMeta.version,
           category: localMeta.category,
-          description: localMeta.description
+          description: localMeta.description,
+          aliases: localMeta.aliases,
+          longDescription: localMeta.longDescription,
+          role: localMeta.role,
+          countDown: localMeta.countDown
         }, {}, 3);
         if (res.data?.error) {
           const reason = String(res.data.error);
@@ -611,7 +625,9 @@ async function runAutoSync(options = {}) {
         consecutiveErrors = 0;
       } catch (err) {
         failed++;
-        lastError = err.response?.data?.message || err.response?.data?.error || err.message;
+        const responseDetail = err.response?.data?.message || err.response?.data?.error;
+        const statusDetail = err.response?.status ? `HTTP ${err.response.status}` : "";
+        lastError = [statusDetail, responseDetail || err.message].filter(Boolean).join(": ");
         log.warn("GOATSTORE", `AutoSync request failed for ${file}: ${lastError}`);
         if (++consecutiveErrors >= 5) {
           saveSyncCache(cache);
@@ -1164,7 +1180,11 @@ async function uploadFile(api, threadID, filePath, kind, senderID = null) {
       author: uploadMeta.author,
       version: uploadMeta.version,
       category: uploadMeta.category,
-      description: uploadMeta.description
+      description: uploadMeta.description,
+      aliases: uploadMeta.aliases,
+      longDescription: uploadMeta.longDescription,
+      role: uploadMeta.role,
+      countDown: uploadMeta.countDown
     };
     if (senderID) { body.uploaderID = senderID; body.clientFp = senderID; }
     const res = await storePost(`/miraistore/upload`, body);
