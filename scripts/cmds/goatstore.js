@@ -522,10 +522,22 @@ async function runAutoSync(options = {}) {
       if (detectFramework(content) !== "goat") { skipped++; continue; }
 
       const localMeta = extractConfigMetadata(content);
-      if (!localMeta.name) { skipped++; log.warn("GOATSTORE", `Skipped ${file}: config.name could not be read.`); continue; }
+      // Keep AutoSync compatible with GoatBot files that omit or use an
+      // unsupported config.name format, as the original uploader did.
+      const localName = localMeta.name || path.basename(file, ".js");
+      const localAuthor =
+        content.match(/author\s*:\s*["'`](.*?)["'`]/)?.[1] ||
+        content.match(/credits\s*:\s*["'`](.*?)["'`]/)?.[1] ||
+        localMeta.author || "Unknown";
+      const localCategory =
+        content.match(/category\s*:\s*["'`](.*?)["'`]/)?.[1] ||
+        localMeta.category || "Uncategorized";
+      localMeta.name = localName;
+      localMeta.author = localAuthor;
+      localMeta.category = localCategory;
       const match = storeFiles.find(item =>
-        String(item.name || "").trim().toLowerCase() === localMeta.name.trim().toLowerCase() &&
-        String(item.author || "Unknown").trim().toLowerCase() === String(localMeta.author || "Unknown").trim().toLowerCase()
+        String(item.name || "").trim().toLowerCase() === localName.trim().toLowerCase() &&
+        String(item.author || "Unknown").trim().toLowerCase() === localAuthor.trim().toLowerCase()
       );
 
       if (match && cmpVer(match.version || "0", localMeta.version || "0") > 0) {
