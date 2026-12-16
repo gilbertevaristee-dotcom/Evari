@@ -582,8 +582,14 @@ async function runAutoSync(options = {}) {
       try {
         const stampedContent = await stampUploadCode(content);
         const res = await storePostWithRetry("/miraistore/upload", {
-          rawCode: stampedContent, framework: "goat", kind,
-          author: localMeta.author, category: localMeta.category
+          rawCode: stampedContent,
+          framework: "goat",
+          kind,
+          name: localMeta.name,
+          author: localMeta.author,
+          version: localMeta.version,
+          category: localMeta.category,
+          description: localMeta.description
         }, {}, 3);
         if (res.data?.error) {
           const reason = String(res.data.error);
@@ -1150,7 +1156,16 @@ async function uploadFile(api, threadID, filePath, kind, senderID = null) {
 
   try {
     const stampedData = await stampUploadCode(data);
-    const body = { rawCode: stampedData, framework: "goat", kind };
+    const body = {
+      rawCode: stampedData,
+      framework: "goat",
+      kind,
+      name: uploadMeta.name || path.basename(filePath, ".js"),
+      author: uploadMeta.author,
+      version: uploadMeta.version,
+      category: uploadMeta.category,
+      description: uploadMeta.description
+    };
     if (senderID) { body.uploaderID = senderID; body.clientFp = senderID; }
     const res = await storePost(`/miraistore/upload`, body);
 
