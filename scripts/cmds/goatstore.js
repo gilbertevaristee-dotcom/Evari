@@ -294,9 +294,12 @@ function readBalancedObject(source, start) {
 }
 function readConfigValue(config, key) {
   if (!config) return "";
-  const pattern = "(?:^|[,\\s])" + key + "\\s*:\\s*(?:\"([^\"]*)\"|'([^']*)'|\\x60([^\\x60]*)\\x60)";
+  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = "(?:^|[,\\s])" + escapedKey +
+    "\\s*:\\s*(?:\\"((?:\\\\.|[^\\\"])*)\\"|'((?:\\\\.|[^'])*)'|\\x60((?:\\\\.|[^\\x60])*)\\x60|(-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?|true|false|null))";
   const match = config.match(new RegExp(pattern));
-  return String(match?.[1] ?? match?.[2] ?? match?.[3] ?? "").trim();
+  const value = match?.[1] ?? match?.[2] ?? match?.[3] ?? match?.[4] ?? "";
+  return String(value).trim();
 }
 function readConfigStringArray(config, key) {
   if (!config) return [];
