@@ -1258,7 +1258,7 @@ module.exports = {
   config: {
     name: "goatstore",
     aliases: ["gs", "cmdstore", "commandstore"],
-    version: "3.1.5",
+    version: "3.1.6",
     author: "NirZon",
     countDown: 3,
     role: 2,
