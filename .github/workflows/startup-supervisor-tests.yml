@@ -1,0 +1,32 @@
+name: Startup Supervisor Tests
+
+on:
+  push:
+    branches:
+      - fca/e2ee-inbox-fix
+  pull_request:
+    branches:
+      - fca/e2ee-inbox-fix
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  supervisor-tests:
+    name: PID lock and restart policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax check supervisor entry points
+        run: |
+          node --check index.js
+          node --check bot/processSupervisor.js
+      - name: Run supervisor unit tests
+        run: node --test bot/processSupervisor.test.js
