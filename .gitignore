@@ -9,3 +9,6 @@ goatstore_dircache.json
 goatstore_sync_cache.json
 scripts/cmds/cache/*.json
 database/data/*.sqlite-journal
+
+# Runtime supervisor lock (created automatically at startup).
+.bot.pid
