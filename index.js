@@ -13,46 +13,128 @@
  * Vietnamese:
  * ! Vui lòng không thay đổi mã bên dưới, nó rất quan trọng đối với dự án.
  * Nó là động lực để tôi duy trì và phát triển dự án miễn phí.
- * ! Nếu thay đổi nó, bạn sẽ bị cấm vĩnh viễn
+ * ! Nếu bạn thay đổi nó, bạn sẽ bị cấm vĩnh viễn
  * Cảm ơn bạn đã sử dụng
  */
 
 const { spawn } = require("child_process");
+const path = require("path");
 const log = require("./logger/log.js");
+const {
+	acquirePidLock,
+	getRestartPlan
+} = require("./bot/processSupervisor");
+
+const lock = acquirePidLock(path.join(__dirname, ".bot.pid"));
+if (!lock.acquired) {
+	log.err("STARTUP", lock.reason || "Another bot instance is already running; refusing to start a duplicate.");
+	process.exit(1);
+}
+
+// Keep the lock for the lifetime of the supervisor, not the login child.
+process.on("exit", lock.release);
+
+const RESTART_WINDOW_MS = 10 * 60 * 1000;
+const MAX_RESTARTS_PER_WINDOW = 5;
+const BASE_BACKOFF_MS = 5000;
+const MAX_BACKOFF_MS = 5 * 60 * 1000;
+
+let restartTimes = [];
+let currentChild = null;
+let restartTimer = null;
+let shuttingDown = false;
+
+function stopChild() {
+	if (!currentChild || currentChild.exitCode !== null || currentChild.signalCode !== null) return;
+	try {
+		currentChild.kill("SIGTERM");
+	} catch (error) {
+		log.warn("STARTUP", "Could not stop login worker cleanly", error);
+	}
+}
+
+function shutdown(signal) {
+	if (shuttingDown) return;
+	shuttingDown = true;
+	if (restartTimer) {
+		clearTimeout(restartTimer);
+		restartTimer = null;
+	}
+	stopChild();
+	if (signal) process.exit(0);
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("exit", () => shutdown());
+
+function scheduleRestart() {
+	const plan = getRestartPlan(restartTimes, Date.now(), {
+		windowMs: RESTART_WINDOW_MS,
+		maxRestarts: MAX_RESTARTS_PER_WINDOW,
+		baseBackoffMs: BASE_BACKOFF_MS,
+		maxBackoffMs: MAX_BACKOFF_MS
+	});
+	restartTimes = plan.restartTimes;
+
+	if (plan.blocked) {
+		log.err(
+			"RESTART",
+			`Refusing to restart: ${plan.attempts} restart attempts in the last ${RESTART_WINDOW_MS / 60000} minutes. Check the Facebook session and logs, then restart manually.`
+		);
+		return;
+	}
+
+	log.info("RESTART", `Restarting Project... (attempt ${plan.attempts}, waiting ${Math.round(plan.delayMs / 1000)}s)`);
+	restartTimer = setTimeout(() => {
+		restartTimer = null;
+		startProject();
+	}, plan.delayMs);
+}
 
 function startProject() {
-	// No `shell: true`: passing an args array through a shell is deprecated
-	// (DEP0190) and the arguments would not be escaped.
-	const child = spawn(process.execPath, ["OmegA.js"], {
-		cwd: __dirname,
-		stdio: "inherit"
-	});
+	if (shuttingDown) return;
 
-	child.on("close", (code) => {
-		if (code == 2) {
-			log.info("Restarting Project...");
-			startProject();
-		}
+	let child;
+	try {
+		// No shell: pass the executable and arguments directly.
+		child = spawn(process.execPath, ["OmegA.js"], {
+			cwd: __dirname,
+			stdio: "inherit"
+		});
+	} catch (error) {
+		log.err("STARTUP", "Could not spawn the bot worker", error);
+		scheduleRestart();
+		return;
+	}
+
+	currentChild = child;
+	child.once("error", error => {
+		log.err("STARTUP", "Bot worker process error", error);
+	});
+	child.once("close", code => {
+		if (currentChild === child) currentChild = null;
+		if (shuttingDown || code !== 2) return;
+		scheduleRestart();
 	});
 }
 
 startProject();
-const express = require('express');
+
+const express = require("express");
 const app = express();
 
-app.get('/', (req, res) => {
-  res.send('Bot is running!');
+app.get("/", (req, res) => {
+	res.send("Bot is running!");
 });
 
 const PORT = process.env.PORT || 3000;
-const uptimeServer = app.listen(PORT, '0.0.0.0', () => {
-  log.info("UPTIME", `Uptime server running on port ${PORT}`);
+const uptimeServer = app.listen(PORT, "0.0.0.0", () => {
+	log.info("UPTIME", `Uptime server running on port ${PORT}`);
 });
-// A busy port is not fatal: the bot itself does not need this keep-alive
-// endpoint, so report it once instead of crashing the process.
-uptimeServer.on("error", (err) => {
-  if (err.code === "EADDRINUSE")
-    log.warn("UPTIME", `Port ${PORT} is already in use — uptime server disabled`);
-  else
-    log.err("UPTIME", "Uptime server error", err);
+uptimeServer.on("error", err => {
+	if (err.code === "EADDRINUSE")
+		log.warn("UPTIME", `Port ${PORT} is already in use — uptime server disabled`);
+	else
+		log.err("UPTIME", "Uptime server error", err);
 });
