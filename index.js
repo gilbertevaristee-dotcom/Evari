@@ -30,6 +30,9 @@ if (!lock.acquired) {
 	log.err("STARTUP", lock.reason || "Another bot instance is already running; refusing to start a duplicate.");
 	process.exit(1);
 }
+if (lock.lockUnavailable) {
+	log.warn("STARTUP", lock.reason || "Process lock unavailable; duplicate-process protection is disabled on this host.");
+}
 
 // Keep the lock for the lifetime of the supervisor, not the login child.
 process.on("exit", lock.release);
