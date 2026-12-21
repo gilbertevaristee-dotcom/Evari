@@ -1,7 +1,56 @@
-🍪 FACEBOOK LOGIN COOKIES
-
-Bot-কে তোমার Facebook অ্যাকাউন্ট দিয়ে চালাতে চাইলে এখানে Facebook Login Cookie পেস্ট করো।
-
-🤖 চাইলে Deploy করার পর Agent-এর মাধ্যমেও Cookie দেওয়া যাবে—যদি সেই অপশনটি চালু থাকে।
-
-🔒 সতর্কতা: Cookie কখনো কারও সঙ্গে শেয়ার করবে না। এটি তোমার Facebook Password-এর মতোই গোপনীয়।
+[
+	{
+		"key": "datr",
+		"value": "dsEoa_cknnWbrkbYwkZx8NBR",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-12-21T10:16:25.698Z",
+		"lastAccessed": "2026-12-21T10:16:25.698Z"
+	},
+	{
+		"key": "pas",
+		"value": "61597814672589%3AsccWVyA8DO",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-12-21T10:16:25.698Z",
+		"lastAccessed": "2026-12-21T10:16:25.698Z"
+	},
+	{
+		"key": "vpd",
+		"value": "v1%3B676x411x2.625",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-12-21T10:16:25.698Z",
+		"lastAccessed": "2026-12-21T10:16:25.698Z"
+	},
+	{
+		"key": "fr",
+		"value": "0FSkpEE31vJEqodnz.AWeYQp2qPqPV06vrE2CBKILlriTQWUTI1JvBctXaeUA6m8ZeFdk.BrKMF2..AAA.0.0.BrKPxz.AWf9n2JHdXLT1f5yWP3eZJE9eNc",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-12-21T10:16:25.698Z",
+		"lastAccessed": "2026-12-21T10:16:25.698Z"
+	},
+	{
+		"key": "wl_cbv",
+		"value": "v2%3Bclient_version%3A3401%3Btimestamp%3A1797848179",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-12-21T10:16:25.698Z",
+		"lastAccessed": "2026-12-21T10:16:25.698Z"
+	},
+	{
+		"key": "fbl_st",
+		"value": "100724430%3BT%3A29964136",
+		"domain": "facebook.com",
+		"path": "/",
+		"hostOnly": false,
+		"creation": "2026-12-21T10:16:25.698Z",
+		"lastAccessed": "2026-12-21T10:16:25.698Z"
+	}
+]
